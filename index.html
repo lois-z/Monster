@@ -29,8 +29,8 @@ button:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
 .start p{ font-family:"Patrick Hand",cursive; font-size:21px; color:var(--muted); margin:0 0 14px; max-width:34ch; }
 .start .fine{ max-width:none; margin:14px 0 0; text-align:center; white-space:nowrap; font-size:clamp(11px,3.5vw,15px); }
 .sil{ position:relative; height:220px; margin:0 0 20px; }
-.sil img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; opacity:0; transform:scale(.94); transition:opacity .3s, transform .3s; }
-.sil img.on{ opacity:1; transform:scale(1); }
+.sil img{ position:absolute; inset:0; width:100%; height:100%; object-fit:contain; opacity:0; transition:opacity .3s; }
+.sil img.on{ opacity:1; }
 .btn{ display:block; width:100%; background:var(--btn,var(--accent)); color:#17141F; border:3px solid var(--line); border-radius:20px 14px 24px 14px / 14px 22px 14px 24px; padding:13px 20px; font-family:"Londrina Solid",sans-serif; font-weight:400; font-size:27px; letter-spacing:.02em; box-shadow:4px 4px 0 var(--line); transition:background .35s, transform .12s, box-shadow .12s; }
 .btn:active{ transform:translate(3px,3px); box-shadow:1px 1px 0 var(--line); }
 .btn.ghost{ background:var(--surface); color:var(--fg); margin-top:14px; }
@@ -142,6 +142,7 @@ var state = { i:0, picks:[] };
 function shuffle(a){ a = a.slice(); for (var k=a.length-1;k>0;k--){ var j=Math.floor(Math.random()*(k+1)); var t=a[k]; a[k]=a[j]; a[j]=t; } return a; }
 function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 
+function repaint(){ app.style.display = "none"; void app.offsetHeight; app.style.display = ""; }
 function stopCycle(){ if (timer){ clearInterval(timer); timer = null; } }
 
 function renderStart(){
@@ -157,7 +158,7 @@ function renderStart(){
   function show(i){ for (var k=0;k<imgs.length;k++){ imgs[k].classList.toggle("on", k===i); } st.style.setProperty("--btn", SIL[i][1]); }
   show(0);
   if (!REDUCED) timer = setInterval(function(){ n = (n+1) % SIL.length; show(n); }, 1400);
-  document.getElementById("go").onclick = function(){ stopCycle(); state = { i:0, picks:[] }; renderQ(); };
+  document.getElementById("go").onclick = function(){ stopCycle(); var sl = document.querySelector(".sil"); if (sl) sl.style.display = "none"; state = { i:0, picks:[] }; renderQ(); };
 }
 
 function renderQ(){
@@ -166,6 +167,7 @@ function renderQ(){
   app.innerHTML =
     '<div class="top"><svg class="prog" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true"><path class="p-out" d="M8 9 C 40 4, 75 14, 115 8 S 190 4, 225 10 S 280 12, 292 8"/><path class="p-in" d="M8 9 C 40 4, 75 14, 115 8 S 190 4, 225 10 S 280 12, 292 8"/><path id="pf" class="p-fill" pathLength="100" d="M8 9 C 40 4, 75 14, 115 8 S 190 4, 225 10 S 280 12, 292 8" style="stroke-dasharray:'+(n/QUESTIONS.length*100)+' 100;opacity:'+(n===0?0:1)+'"/></svg><span class="count">'+(n+1)+'/'+QUESTIONS.length+'</span></div>' +
     '<h2 class="q">'+esc(item.q)+'</h2><div class="opts" id="opts"></div>';
+  repaint();
   var pf = document.getElementById("pf");
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ pf.style.opacity = 1; pf.style.strokeDasharray = ((n+1)/QUESTIONS.length*100)+" 100"; }); });
   var box = document.getElementById("opts");
@@ -243,6 +245,7 @@ function renderResult(){
       '<div class="box"><h3>Your tip</h3><p>'+t.tip+'</p></div>' +
       '<div class="foot">Everyone procrastinates in their own way. This quiz is just for fun.</div></div>' + tail;
   }
+  repaint();
   if (t.card) setupSave(key);
   document.getElementById("again").onclick = renderStart;
   window.scrollTo(0,0);
