@@ -49,8 +49,9 @@ button:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
 .opt:nth-child(2){ --r:.35deg; border-radius:14px 26px 12px 22px / 24px 12px 22px 14px; border-width:3.5px 3px 3px 4px; }
 .opt:nth-child(3){ --r:-.25deg; border-radius:26px 14px 20px 12px / 12px 22px 14px 26px; border-width:3px 4px 3.5px 3px; }
 .opt:nth-child(4){ --r:.45deg; border-radius:12px 24px 16px 26px / 22px 14px 26px 12px; border-width:4px 3px 3px 3.5px; }
-.opt:hover{ background:var(--track); }
-.opt:active{ transform:rotate(var(--r)) scale(.98); }
+@media (hover:hover){ .opt:hover{ background:var(--track); } }
+button{ -webkit-tap-highlight-color:transparent; }
+.opt:active{ transform:rotate(var(--r)) scale(.98); background:var(--track); }
 
 /* result card */
 .card{ --c:#FF6B3D; background:#FFFBF2; color:#17141F; border:3px solid #17141F; border-radius:26px; padding:18px; box-shadow:6px 6px 0 #17141F; }
@@ -131,6 +132,7 @@ var SILIMG = {polisher:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXwAAAF8CA
 var SIL = [["polisher","#F2BF18"],["fog","#95D0F0"],["dragon","#EE7323"],["butterfly","#FEC1C9"]];
 var REDUCED = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 var timer = null;
+var TOUCH = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
 
 
 /* ---- LOGIC ---- */
@@ -198,18 +200,19 @@ function preload(){
 function setupSave(key){
   var t = TYPES[key], btn = document.getElementById("save"), hint = document.getElementById("hint");
   if (!btn) return;
+  if (!TOUCH) hint.textContent = "Or right-click the card to save it.";
   var name = "procrastination-monster-" + t.name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") + ".jpg";
   function fallback(blob){
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
-    hint.textContent = "Saved! If nothing happened, long-press the card.";
+    hint.textContent = TOUCH ? "Saved! If nothing happened, long-press the card." : "Saved to your Downloads folder.";
   }
   btn.onclick = function(){
     btn.disabled = true;
     fetch(t.card).then(function(r){ return r.blob(); }).then(function(blob){
       var file = null; try { file = new File([blob], name, { type:"image/jpeg" }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files:[file] })) {
+      if (file && TOUCH && navigator.canShare && navigator.canShare({ files:[file] })) {
         return navigator.share({ files:[file] }).catch(function(e){ if (!(e && e.name === "AbortError")) return fallback(blob); });
       }
       return fallback(blob);
